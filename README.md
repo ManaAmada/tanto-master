@@ -39,7 +39,7 @@
 ### 方法1: GitHub Pagesで無料公開（最も簡単・推奨）
 1. GitHubに新規リポジトリを作成し、本プロジェクトのファイルをプッシュします。
 2. リポジトリの **Settings** > **Pages** を開きます。
-3. **Build and deployment** の Source で **GitHub Actions** を選択します（本リポジトリに含まれる `.github/workflows/deploy.yml` により自動デプロイされます）。
+3. **Build and deployment** の Source で **「Deploy from a branch」** を選択し、Branch を **`main`** / **`/ (root)`** にして **Save** を押します。
 4. 発行されたURL（例: `https://<あなたのユーザー名>.github.io/<リポジトリ名>/`）にスマホからアクセスすれば完了です。
 
 ### 方法2: Vercel / Cloudflare Pages / Netlify で無料公開
