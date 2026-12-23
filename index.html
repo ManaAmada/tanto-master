@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>短答Master - 短答式試験 演習＆合格率予測システム</title>
+  <meta name="description" content="短答式試験対策のための問題演習 & リアルタイム短答合格率予測アプリ">
+  <meta name="theme-color" content="#1e3a8a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="短答Master">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- トップ固定ヘッダー -->
+  <header class="app-header">
+    <div class="brand-section">
+      <div class="brand-logo">
+        <span>⚖️</span> 短答Master
+      </div>
+      <div class="brand-subtitle">短答式試験対策・合格可能性リアルタイム診断</div>
+    </div>
+
+    <!-- ヘッダー常時固定 ミニ合格率インジケーター -->
+    <div class="header-actions">
+      <div class="header-passrate-badge" title="あなたの予測短答合格率">
+        <span class="header-passrate-label">短答合格率:</span>
+        <span class="header-passrate-val" id="header-passrate">--%</span>
+        <span class="header-rank-tag badge-gray" id="header-rank-tag">測定中</span>
+      </div>
+      <button class="btn-icon" id="btn-theme-toggle" title="テーマ切り替え">🌙</button>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="main-container">
+
+    <!-- トップ常時表示：短答合格率 & モチベーションダッシュボード (Hero Banner) -->
+    <section class="hero-passrate-card">
+      <div class="hero-content">
+        <!-- 円形ゲージ -->
+        <div class="gauge-wrapper">
+          <svg class="gauge-svg" viewBox="0 0 120 120">
+            <circle class="gauge-bg" cx="60" cy="60" r="52"></circle>
+            <circle class="gauge-fill" id="hero-gauge-fill" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <div class="gauge-center-text">
+            <div class="gauge-percentage" id="hero-gauge-text">--%</div>
+            <div class="gauge-label">短答合格率</div>
+          </div>
+        </div>
+
+        <!-- 診断ランク & モチベーションメッセージ -->
+        <div class="hero-info">
+          <div class="hero-rank-row">
+            <div class="rank-badge badge-gray" id="hero-rank-badge">
+              <span>判定:</span> <strong>測定中</strong>
+            </div>
+            <div class="hero-streak-tag" id="hero-streak-text">
+              🔥 正解連勝: <strong>0</strong>問 | 📅 連続学習: <strong>0</strong>日
+            </div>
+          </div>
+          <div class="hero-advice" id="hero-advice">
+            まずは問題を解いて、あなたの短答合格ポテンシャルを測定しましょう！
+          </div>
+          <div class="hero-next-goal" id="hero-next-goal">
+            🎯 <strong>次の目標:</strong> 5問解いて最初の合格判定を受ける
+          </div>
+        </div>
+
+        <!-- アクションボタン -->
+        <div class="hero-cta">
+          <button class="btn-hero-primary" id="btn-hero-quickstart">
+            ⚡ 今すぐ10問演習
+          </button>
+        </div>
+      </div>
+
+      <!-- クイック統計グリッド -->
+      <div class="quick-stats-grid">
+        <div class="stat-item">
+          <span class="stat-label">累計演習問題数</span>
+          <span class="stat-value" id="stat-total-attempts">0 問</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">総合正答率</span>
+          <span class="stat-value" id="stat-accuracy">--%</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">直近20問正答率</span>
+          <span class="stat-value" id="stat-recent-acc">--%</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">問題網羅率（カバー率）</span>
+          <span class="stat-value" id="stat-coverage">0 / 0 (0%)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ナビゲーションタブ -->
+    <nav class="tab-navigation">
+      <button class="tab-btn active" data-tab="quiz-tab">✍️ 問題演習</button>
+      <button class="tab-btn" data-tab="analysis-tab">
+        📊 成績分析・復習
+        <span class="tab-badge" id="tab-wrong-badge" style="display:none;">0</span>
+      </button>
+      <button class="tab-btn" data-tab="questions-tab">📚 問題一覧・管理</button>
+      <button class="tab-btn" data-tab="settings-tab">⚙️ データ記録・設定</button>
+    </nav>
+
+    <!-- タブ1: 問題演習タブ -->
+    <div class="tab-pane" id="quiz-tab">
+      
+      <!-- 演習設定画面 -->
+      <div id="quiz-setup-view">
+        <div class="card">
+          <h2 class="card-title">🎯 演習モードの選択</h2>
+          <div class="mode-selection-grid">
+            <div class="mode-card selected" data-mode="random">
+              <div class="mode-icon">🎲</div>
+              <div class="mode-name">全科目ランダム</div>
+              <div class="mode-desc">全科目からバランス良く出題。本番同様の実践力を鍛えます。</div>
+            </div>
+            <div class="mode-card" data-mode="subject">
+              <div class="mode-icon">📖</div>
+              <div class="mode-name">科目別集中特訓</div>
+              <div class="mode-desc">特定の法律・科目を集中的に演習し、弱点を補強します。</div>
+            </div>
+            <div class="mode-card" data-mode="wrong">
+              <div class="mode-icon">⚠️</div>
+              <div class="mode-name">要復習（間違えた問題）</div>
+              <div class="mode-desc">直近で間違えた問題だけを再出題。 <strong id="badge-wrong-count" style="color:var(--danger);">0問</strong></div>
+            </div>
+            <div class="mode-card" data-mode="bookmark">
+              <div class="mode-icon">⭐</div>
+              <div class="mode-name">ブックマーク演習</div>
+              <div class="mode-desc">チェックを入れたお気に入り問題を演習。 <strong id="badge-bookmark-count">0問</strong></div>
+            </div>
+          </div>
+
+          <!-- 科目選択（科目別モード時のみ表示） -->
+          <div class="form-group" id="group-subject-select" style="display:none;">
+            <label class="form-label" for="select-quiz-subject">演習する科目:</label>
+            <select class="form-select" id="select-quiz-subject">
+              <option value="all">全科目</option>
+              <option value="特許法・実用新案法">特許法・実用新案法</option>
+              <option value="意匠法">意匠法</option>
+              <option value="商標法">商標法</option>
+              <option value="条約">条約</option>
+              <option value="著作権法・不正競争防止法">著作権法・不正競争防止法</option>
+            </select>
+          </div>
+
+          <!-- 出題数選択 -->
+          <div class="form-group">
+            <label class="form-label" for="select-quiz-count">出題問題数:</label>
+            <select class="form-select" id="select-quiz-count">
+              <option value="5">5 問（スキマ時間演習）</option>
+              <option value="10" selected>10 問（標準演習）</option>
+              <option value="20">20 問（本格演習）</option>
+              <option value="0">全問題（徹底特訓）</option>
+            </select>
+          </div>
+
+          <button class="btn-primary" id="btn-start-quiz">
+            🚀 演習を開始する
+          </button>
+        </div>
+      </div>
+
+      <!-- 演習実行画面 -->
+      <div id="quiz-session-view" class="quiz-container">
+        <div class="card">
+          <div class="quiz-header">
+            <span style="font-weight:700; color:var(--text-muted);" id="quiz-progress-text">第 1 問 / 全 10 問</span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn-secondary" id="btn-quiz-bookmark" style="padding:6px 12px; font-size:0.85rem;">☆ ブックマーク</button>
+              <button class="btn-secondary" id="btn-quit-quiz" style="padding:6px 12px; font-size:0.85rem;">中断して戻る</button>
+            </div>
+          </div>
+
+          <div class="quiz-progress-bar-container">
+            <div class="quiz-progress-bar" id="quiz-progress-fill"></div>
+          </div>
+
+          <div class="quiz-meta">
+            <span class="subject-badge" id="quiz-subject-tag">特許法・実用新案法</span>
+            <span class="category-badge" id="quiz-category-tag">特許要件</span>
+          </div>
+
+          <div class="question-text" id="quiz-question-text">
+            問題文がここに表示されます。
+          </div>
+
+          <div class="options-list" id="quiz-options-container">
+            <!-- 選択肢がJSで挿入されます -->
+          </div>
+
+          <!-- 解説ボックス -->
+          <div class="explanation-box" id="quiz-explanation-box">
+            <div class="explanation-title" id="exp-result-title"></div>
+            <div class="explanation-reference" id="exp-reference"></div>
+            <div class="explanation-body" id="exp-text"></div>
+          </div>
+
+          <div class="quiz-action-bar">
+            <div></div>
+            <button class="btn-primary" id="btn-submit-answer" style="width:auto; padding:12px 36px;" disabled>
+              解答を確定する
+            </button>
+            <button class="btn-primary" id="btn-next-question" style="width:auto; padding:12px 36px; display:none;">
+              次の問題へ ➔
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 演習結果サマリー画面 -->
+      <div id="quiz-result-view" class="result-container">
+        <div class="card" style="text-align:center; padding:36px 24px;">
+          <div class="result-icon" id="result-icon">🏆</div>
+          <h2 style="margin-bottom:8px;">演習完了！お疲れ様でした</h2>
+          <div class="result-score" id="result-score-text">10 問中 8 問正解 (80%)</div>
+          <div class="result-message" id="result-message">素晴らしい正答率です！</div>
+
+          <div style="margin:20px auto; display:inline-block; padding:10px 20px; background:var(--primary-light); border-radius:999px; font-weight:700; color:var(--primary);" id="result-passrate-badge">
+            予測合格率: 75% (A判定)
+          </div>
+
+          <div style="display:flex; justify-content:center; gap:12px; margin-top:24px; flex-wrap:wrap;">
+            <button class="btn-secondary" id="btn-result-retry">演習トップに戻る</button>
+            <button class="btn-primary" id="btn-result-review-wrong" style="width:auto;">間違えた問題をすぐ復習する</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- タブ2: 成績分析・復習タブ -->
+    <div class="tab-pane" id="analysis-tab" style="display:none;">
+      
+      <!-- 科目別正答率・足切り分析 -->
+      <div class="card">
+        <h2 class="card-title">📊 科目別分析・足切り警戒状況</h2>
+        <div class="subject-analysis-grid" id="subject-stats-list">
+          <!-- 科目ごとの進捗バーが挿入されます -->
+        </div>
+      </div>
+
+      <!-- 間違えた問題一覧 -->
+      <div class="card">
+        <h2 class="card-title">⚠️ 間違えた問題（要復習リスト）</h2>
+        <div id="wrong-questions-list">
+          <!-- 間違えた問題リスト -->
+        </div>
+      </div>
+
+      <!-- 過去の演習セッション履歴 -->
+      <div class="card">
+        <h2 class="card-title">📜 過去の演習履歴タイムライン</h2>
+        <div class="history-list" id="session-history-list">
+          <!-- 履歴リスト -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- タブ3: 問題一覧・オリジナル問題登録タブ -->
+    <div class="tab-pane" id="questions-tab" style="display:none;">
+      <div class="card">
+        <h2 class="card-title">➕ オリジナル問題の追加</h2>
+        <form id="form-add-question">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+            <div class="form-group">
+              <label class="form-label" for="new-q-subject">科目:</label>
+              <select class="form-select" id="new-q-subject" required>
+                <option value="特許法・実用新案法">特許法・実用新案法</option>
+                <option value="意匠法">意匠法</option>
+                <option value="商標法">商標法</option>
+                <option value="条約">条約</option>
+                <option value="著作権法・不正競争防止法">著作権法・不正競争防止法</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="new-q-category">分野・単元:</label>
+              <input type="text" class="form-input" id="new-q-category" placeholder="例: 特許要件、優先権" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="new-q-text">問題文:</label>
+            <textarea class="form-textarea" id="new-q-text" rows="3" placeholder="問題文を入力してください" required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">選択肢 (1〜4):</label>
+            <input type="text" class="form-input" id="new-q-opt1" placeholder="選択肢 1" style="margin-bottom:8px;" required>
+            <input type="text" class="form-input" id="new-q-opt2" placeholder="選択肢 2" style="margin-bottom:8px;" required>
+            <input type="text" class="form-input" id="new-q-opt3" placeholder="選択肢 3" style="margin-bottom:8px;" required>
+            <input type="text" class="form-input" id="new-q-opt4" placeholder="選択肢 4" style="margin-bottom:8px;" required>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+            <div class="form-group">
+              <label class="form-label" for="new-q-correct">正解の選択肢:</label>
+              <select class="form-select" id="new-q-correct" required>
+                <option value="0">選択肢 1</option>
+                <option value="1">選択肢 2</option>
+                <option value="2">選択肢 3</option>
+                <option value="3">選択肢 4</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="new-q-ref">根拠条文・判例:</label>
+              <input type="text" class="form-input" id="new-q-ref" placeholder="例: 特許法第29条第1項">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="new-q-exp">解説文:</label>
+            <textarea class="form-textarea" id="new-q-exp" rows="3" placeholder="正誤の理由や関連知識の解説を入力"></textarea>
+          </div>
+
+          <button type="submit" class="btn-primary" style="width:auto; padding:10px 24px;">
+            ➕ 問題をデータベースに登録
+          </button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">📋 登録問題一覧</h2>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; text-align:left; font-size:0.9rem;">
+            <thead>
+              <tr style="border-bottom:2px solid var(--border-color); color:var(--text-muted);">
+                <th style="padding:8px;">No</th>
+                <th style="padding:8px;">科目</th>
+                <th style="padding:8px;">問題文（抜粋）</th>
+                <th style="padding:8px; text-align:center;">ブックマーク</th>
+              </tr>
+            </thead>
+            <tbody id="questions-table-body">
+              <!-- JSで挿入 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- タブ4: データ記録・設定タブ -->
+    <div class="tab-pane" id="settings-tab" style="display:none;">
+      <div class="card">
+        <h2 class="card-title">💾 データの記録・バックアップ & 復元</h2>
+        <p style="color:var(--text-muted); margin-bottom:16px; font-size:0.9rem;">
+          演習データ（回答履歴、正答率、合格率推移、ブックマーク、追加したカスタム問題など）はお使いのブラウザ（LocalStorage）に自動記録されています。
+          別の端末やブラウザに引き継ぎたい場合、またはバックアップを取りたい場合は以下のエクスポート/インポートをご利用ください。
+        </p>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:24px;">
+          <button class="btn-secondary" id="btn-export-data">
+            📥 学習データをJSON保存（エクスポート）
+          </button>
+          <label class="btn-secondary" style="cursor:pointer; display:inline-flex; align-items:center;">
+            📤 バックアップから復元（インポート）
+            <input type="file" id="file-import-data" accept=".json" style="display:none;">
+          </label>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--border-color); margin:24px 0;">
+
+        <h3 style="font-size:1rem; color:var(--danger); margin-bottom:8px;">⚠️ データの完全初期化</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:12px;">
+          すべての演習履歴、合格判定データ、追加問題を削除し、初期状態にリセットします。
+        </p>
+        <button class="btn-secondary" id="btn-clear-data" style="color:var(--danger); border-color:var(--danger);">
+          🗑️ すべての学習データをリセット
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="js/questions.js"></script>
+  <script src="js/calculator.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => {
+          console.log('SW registration note:', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

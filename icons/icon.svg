@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- 背景円盤 -->
+  <rect width="512" height="512" rx="110" fill="url(#bgGrad)"/>
+  
+  <!-- 天秤 (知財・司法の象徴) -->
+  <g fill="none" stroke="#ffffff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 支柱 -->
+    <line x1="256" y1="120" x2="256" y2="400"/>
+    <line x1="180" y1="400" x2="332" y2="400"/>
+    <circle cx="256" cy="110" r="14" fill="#ffffff"/>
+    
+    <!-- 天秤の梁 -->
+    <line x1="130" y1="170" x2="382" y2="170"/>
+    
+    <!-- 左皿の紐と皿 -->
+    <line x1="130" y1="170" x2="90" y2="270"/>
+    <line x1="130" y1="170" x2="170" y2="270"/>
+    <path d="M 75 270 Q 130 310 185 270 Z" fill="rgba(255,255,255,0.2)"/>
+    
+    <!-- 右皿の紐と皿 -->
+    <line x1="382" y1="170" x2="342" y2="270"/>
+    <line x1="382" y1="170" x2="422" y2="270"/>
+    <path d="M 327 270 Q 382 310 437 270 Z" fill="rgba(255,255,255,0.2)"/>
+  </g>
+
+  <!-- 合格スターバッジ -->
+  <circle cx="256" cy="260" r="42" fill="url(#goldGrad)" />
+  <path d="M 242 260 L 252 270 L 272 248" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

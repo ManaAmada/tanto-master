@@ -1,0 +1,12 @@
+{
+  "name": "tanto-master",
+  "version": "1.0.0",
+  "description": "短答式試験対策・合格率予測機能付き問題演習アプリケーション",
+  "main": "js/app.js",
+  "scripts": {
+    "test": "node --test tests/calculator.test.js"
+  },
+  "keywords": ["study", "exam", "quiz", "tanto"],
+  "author": "",
+  "license": "MIT"
+}
