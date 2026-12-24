@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>短答Master - 短答式試験 演習＆合格率予測システム</title>
-  <meta name="description" content="短答式試験対策のための問題演習 & リアルタイム短答合格率予測アプリ">
+  <title>短答Master - 司法試験・予備試験 短答演習＆合格率予測システム</title>
+  <meta name="description" content="司法試験・予備試験対策のための短答問題演習 & リアルタイム合格率予測アプリ（基本7科目＋知的財産法・労働法対応）">
   <meta name="theme-color" content="#1e3a8a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="短答Master">
+  <meta name="apple-mobile-web-app-title" content="予備短答Master">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
   <link rel="apple-touch-icon" href="icons/icon.svg">
@@ -20,9 +20,9 @@
   <header class="app-header">
     <div class="brand-section">
       <div class="brand-logo">
-        <span>⚖️</span> 短答Master
+        <span>⚖️</span> 予備試験 短答Master
       </div>
-      <div class="brand-subtitle">短答式試験対策・合格可能性リアルタイム診断</div>
+      <div class="brand-subtitle">基本7科目＋選択科目（知財・労働法）短答対策</div>
     </div>
 
     <!-- ヘッダー常時固定 ミニ合格率インジケーター -->
@@ -117,33 +117,18 @@
       
       <!-- 演習設定画面 -->
       <div id="quiz-setup-view">
-        <!-- 試験コース選択 -->
-        <div class="card" style="margin-bottom: 16px;">
-          <h2 class="card-title">🎓 受験コース・試験種別の選択</h2>
-          <div class="form-group" style="margin-bottom: 0;">
-            <label class="form-label" for="select-exam-course">受講コース:</label>
-            <select class="form-select" id="select-exam-course" style="font-weight: 700; font-size: 1rem; color: var(--primary);">
-              <option value="ALL">🌟 全試験・全科目横断</option>
-              <option value="SHIHOU" selected>⚖️ 司法試験・予備試験（憲・民・刑・公法・商・訴訟法等）</option>
-              <option value="BENRISHI">💡 弁理士試験（特許・意匠・商標・条約・著作権等）</option>
-              <option value="GYOUSEI">🏛️ 行政書士試験（憲法・民法・行政法・商法等）</option>
-              <option value="CPA">📊 公認会計士短答（企業法・監査論・財務・管理等）</option>
-            </select>
-          </div>
-        </div>
-
         <div class="card">
           <h2 class="card-title">🎯 演習モードの選択</h2>
           <div class="mode-selection-grid">
             <div class="mode-card selected" data-mode="random">
               <div class="mode-icon">🎲</div>
-              <div class="mode-name">全科目ランダム</div>
-              <div class="mode-desc">全科目からバランス良く出題。本番同様の実践力を鍛えます。</div>
+              <div class="mode-name">全科目ランダム演習</div>
+              <div class="mode-desc">基本7科目＋選択科目からバランスよく出題。本番同様の実践力を養成。</div>
             </div>
             <div class="mode-card" data-mode="subject">
               <div class="mode-icon">📖</div>
               <div class="mode-name">科目別集中特訓</div>
-              <div class="mode-desc">特定の法律・科目を集中的に演習し、弱点を補強します。</div>
+              <div class="mode-desc">憲法・民法・刑法や選択科目（知財・労働法）などを集中的に演習。</div>
             </div>
             <div class="mode-card" data-mode="wrong">
               <div class="mode-icon">⚠️</div>
@@ -153,20 +138,28 @@
             <div class="mode-card" data-mode="bookmark">
               <div class="mode-icon">⭐</div>
               <div class="mode-name">ブックマーク演習</div>
-              <div class="mode-desc">チェックを入れたお気に入り問題を演習。 <strong id="badge-bookmark-count">0問</strong></div>
+              <div class="mode-desc">重要・要注意として★を付けた問題を演習。 <strong id="badge-bookmark-count">0問</strong></div>
             </div>
           </div>
 
           <!-- 科目選択（科目別モード時のみ表示） -->
           <div class="form-group" id="group-subject-select" style="display:none;">
-            <label class="form-label" for="select-quiz-subject">演習する科目:</label>
-            <select class="form-select" id="select-quiz-subject">
-              <option value="all">全科目</option>
-              <option value="特許法・実用新案法">特許法・実用新案法</option>
-              <option value="意匠法">意匠法</option>
-              <option value="商標法">商標法</option>
-              <option value="条約">条約</option>
-              <option value="著作権法・不正競争防止法">著作権法・不正競争防止法</option>
+            <label class="form-label" for="select-quiz-subject">演習する科目（基本7科目＋選択科目）:</label>
+            <select class="form-select" id="select-quiz-subject" style="font-weight: 600;">
+              <option value="all">全法律科目横断</option>
+              <optgroup label="【基本7科目】">
+                <option value="憲法">憲法</option>
+                <option value="民法">民法</option>
+                <option value="刑法">刑法</option>
+                <option value="行政法">行政法</option>
+                <option value="商法・会社法">商法・会社法</option>
+                <option value="民事訴訟法">民事訴訟法</option>
+                <option value="刑事訴訟法">刑事訴訟法</option>
+              </optgroup>
+              <optgroup label="【選択科目】">
+                <option value="知的財産法">知的財産法（特許・著作・不競法）</option>
+                <option value="労働法">労働法（労基・労契・労組法）</option>
+              </optgroup>
             </select>
           </div>
 
@@ -293,11 +286,15 @@
             <div class="form-group">
               <label class="form-label" for="new-q-subject">科目:</label>
               <select class="form-select" id="new-q-subject" required>
-                <option value="特許法・実用新案法">特許法・実用新案法</option>
-                <option value="意匠法">意匠法</option>
-                <option value="商標法">商標法</option>
-                <option value="条約">条約</option>
-                <option value="著作権法・不正競争防止法">著作権法・不正競争防止法</option>
+                <option value="憲法">憲法</option>
+                <option value="民法">民法</option>
+                <option value="刑法">刑法</option>
+                <option value="行政法">行政法</option>
+                <option value="商法・会社法">商法・会社法</option>
+                <option value="民事訴訟法">民事訴訟法</option>
+                <option value="刑事訴訟法">刑事訴訟法</option>
+                <option value="知的財産法">知的財産法（選択科目）</option>
+                <option value="労働法">労働法（選択科目）</option>
               </select>
             </div>
             <div class="form-group">

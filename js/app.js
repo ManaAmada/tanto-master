@@ -1,10 +1,11 @@
 /**
- * 短答Master アプリケーションメインコントローラー
+ * 短答Master 司法試験・予備試験 専用メインコントローラー
+ * 【基本7科目】憲法、民法、刑法、行政法、商法・会社法、民事訴訟法、刑事訴訟法
+ * 【選択科目】知的財産法、労働法
  */
 document.addEventListener("DOMContentLoaded", () => {
   // アプリケーション状態
   const state = {
-    selectedCourse: "SHIHOU", // 初期選択: 司法試験・予備試験
     allQuestions: [],
     currentQuizList: [],
     currentIndex: 0,
@@ -24,54 +25,55 @@ document.addEventListener("DOMContentLoaded", () => {
     updateSubjectDropdowns();
   }
 
-  // 選択コースに応じた問題プールを取得
-  function getCourseQuestions() {
-    if (state.selectedCourse === "ALL") {
-      return state.allQuestions;
-    }
-    return state.allQuestions.filter(q => !q.course || q.course === state.selectedCourse || q.isCustom);
-  }
-
-  // 科目選択ドロップダウンの動的更新
+  // 科目選択ドロップダウンの更新
   function updateSubjectDropdowns() {
-    const questions = getCourseQuestions();
-    const subjects = Array.from(new Set(questions.map(q => q.subject))).filter(Boolean);
-
-    // 1. 演習用科目ドロップダウン
+    const questions = state.allQuestions;
     const subSelect = document.getElementById("select-quiz-subject");
-    if (subSelect) {
-      const currentVal = subSelect.value;
-      subSelect.innerHTML = `<option value="all">全科目（${subjects.length}科目）</option>`;
-      subjects.forEach(sub => {
+    if (!subSelect) return;
+
+    const baseSubjects = ["憲法", "民法", "刑法", "行政法", "商法・会社法", "民事訴訟法", "刑事訴訟法"];
+    const electiveSubjects = ["知的財産法", "労働法"];
+    
+    // カスタム科目があれば追加
+    const otherSubjects = Array.from(new Set(questions.map(q => q.subject)))
+      .filter(s => !baseSubjects.includes(s) && !electiveSubjects.includes(s) && s);
+
+    let html = `<option value="all">全法律科目横断（全${questions.length}問）</option>`;
+    
+    html += `<optgroup label="【基本7科目】">`;
+    baseSubjects.forEach(sub => {
+      const count = questions.filter(q => q.subject === sub).length;
+      html += `<option value="${sub}">${sub} (${count}問)</option>`;
+    });
+    html += `</optgroup>`;
+
+    html += `<optgroup label="【選択科目】">`;
+    electiveSubjects.forEach(sub => {
+      const count = questions.filter(q => q.subject === sub).length;
+      html += `<option value="${sub}">${sub} (${count}問)</option>`;
+    });
+    html += `</optgroup>`;
+
+    if (otherSubjects.length > 0) {
+      html += `<optgroup label="【追加科目】">`;
+      otherSubjects.forEach(sub => {
         const count = questions.filter(q => q.subject === sub).length;
-        const opt = document.createElement("option");
-        opt.value = sub;
-        opt.textContent = `${sub} (${count}問)`;
-        subSelect.appendChild(opt);
+        html += `<option value="${sub}">${sub} (${count}問)</option>`;
       });
-      if (subjects.includes(currentVal)) {
-        subSelect.value = currentVal;
-      }
+      html += `</optgroup>`;
     }
 
-    // 2. 問題追加用科目ドロップダウン
-    const newSubSelect = document.getElementById("new-q-subject");
-    if (newSubSelect) {
-      newSubSelect.innerHTML = "";
-      subjects.forEach(sub => {
-        const opt = document.createElement("option");
-        opt.value = sub;
-        opt.textContent = sub;
-        newSubSelect.appendChild(opt);
-      });
+    const currentVal = subSelect.value;
+    subSelect.innerHTML = html;
+    if (currentVal && Array.from(subSelect.options).some(o => o.value === currentVal)) {
+      subSelect.value = currentVal;
     }
   }
 
   // --- トップ常時合格率 & ダッシュボードの更新 ---
   function updatePassRateDashboard() {
     const history = TantoStorage.getHistory();
-    const courseQuestions = getCourseQuestions();
-    const stats = TantoCalculator.calculate(history, courseQuestions);
+    const stats = TantoCalculator.calculate(history, state.allQuestions);
     const consecutiveDays = TantoStorage.getConsecutiveDays();
 
     // 1. ヒーローセクション円形ゲージと数値
@@ -173,7 +175,7 @@ document.addEventListener("DOMContentLoaded", () => {
     state.isAnswerSubmitted = false;
     state.currentSelectedOption = null;
 
-    let pool = getCourseQuestions();
+    let pool = [...state.allQuestions];
 
     // モード別フィルタリング
     if (mode === "subject" && subjectFilter !== "all") {
@@ -375,7 +377,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (accuracy >= 80) {
       iconEl.textContent = "🏆";
-      msgEl.textContent = "素晴らしい正答率です！短答試験合格へ向けて着実に前進しています！";
+      msgEl.textContent = "素晴らしい正答率です！短答試験突破へ向けて着実に前進しています！";
     } else if (accuracy >= 60) {
       iconEl.textContent = "👏";
       msgEl.textContent = "合格ライン付近の実力です！間違えた問題を復習して盤石にしましょう！";
@@ -385,7 +387,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 合格率の最新状態
-    const stats = TantoCalculator.calculate(TantoStorage.getHistory(), getCourseQuestions());
+    const stats = TantoCalculator.calculate(TantoStorage.getHistory(), state.allQuestions);
     document.getElementById("result-passrate-badge").textContent = `予測合格率: ${stats.displayPassRate} (判定: ${stats.rank})`;
 
     updatePassRateDashboard();
@@ -396,7 +398,7 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderAnalysisTab() {
     const history = TantoStorage.getHistory();
     const sessions = TantoStorage.getSessions();
-    const stats = TantoCalculator.calculate(history, getCourseQuestions());
+    const stats = TantoCalculator.calculate(history, state.allQuestions);
 
     // 科目別プログレスバー
     const subjectListContainer = document.getElementById("subject-stats-list");
@@ -474,7 +476,7 @@ document.addEventListener("DOMContentLoaded", () => {
     wrongListContainer.innerHTML = "";
 
     const wrongIds = TantoStorage.getUnresolvedWrongQuestionIds();
-    const wrongQuestions = getCourseQuestions().filter(q => wrongIds.includes(q.id));
+    const wrongQuestions = state.allQuestions.filter(q => wrongIds.includes(q.id));
 
     if (wrongQuestions.length === 0) {
       wrongListContainer.innerHTML = "<p style='color:var(--success); font-weight:600;'>🎉 現在、未解決の間違えた問題はありません！</p>";
@@ -506,8 +508,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!tableBody) return;
     tableBody.innerHTML = "";
 
-    const questions = getCourseQuestions();
-    questions.forEach((q, idx) => {
+    state.allQuestions.forEach((q, idx) => {
       const isBm = TantoStorage.isBookmarked(q.id);
       const tr = document.createElement("tr");
       tr.style.borderBottom = "1px solid var(--border-color)";
@@ -557,19 +558,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // --- イベントリスナーの登録 ---
   function setupEventListeners() {
-    // 試験コース選択の切り替え
-    const courseSelect = document.getElementById("select-exam-course");
-    if (courseSelect) {
-      courseSelect.addEventListener("change", (e) => {
-        state.selectedCourse = e.target.value;
-        updateSubjectDropdowns();
-        updatePassRateDashboard();
-        renderAnalysisTab();
-        renderQuestionsTab();
-        showToast("受験コースを切り替えました", "info");
-      });
-    }
-
     // ヒーローのクイックスタートボタン
     const heroQuickBtn = document.getElementById("btn-hero-quickstart");
     if (heroQuickBtn) {

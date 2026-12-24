@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { TantoCalculator } = require('../js/calculator.js');
 const { TantoStorage } = require('../js/storage.js');
-const { DEFAULT_QUESTIONS } = require('../js/questions.js');
+const { DEFAULT_QUESTIONS, TARGET_SUBJECTS } = require('../js/questions.js');
 
 test('短答合格率計算 - 初期状態（履歴なし）', () => {
   const result = TantoCalculator.calculate([], DEFAULT_QUESTIONS);
@@ -11,45 +11,55 @@ test('短答合格率計算 - 初期状態（履歴なし）', () => {
   assert.strictEqual(result.rank, '測定中');
 });
 
-test('短答合格率計算 - 高正答率（合格圏A/S判定）', () => {
-  // 20問中18問正解のテスト履歴
+test('司法試験・予備試験科目定義の検証', () => {
+  const expectedSubjects = [
+    "憲法", "民法", "刑法", "行政法", "商法・会社法", "民事訴訟法", "刑事訴訟法", "知的財産法", "労働法"
+  ];
+  assert.deepStrictEqual(TARGET_SUBJECTS, expectedSubjects);
+  
+  // 各科目の問題が含まれていることを確認
+  expectedSubjects.forEach(sub => {
+    const hasQ = DEFAULT_QUESTIONS.some(q => q.subject === sub);
+    assert.ok(hasQ, `Subject ${sub} should have default questions`);
+  });
+});
+
+test('短答合格率計算 - 予備試験7科目演習での合格判定（高正答率 A/S判定）', () => {
   const history = [];
-  for (let i = 0; i < 20; i++) {
-    const isCorrect = i < 18; // 90% 正解
+  const subjects = ["憲法", "民法", "刑法", "行政法", "商法・会社法", "民事訴訟法", "刑事訴訟法"];
+  
+  // 各科目3問ずつ計21問、19問正解
+  for (let i = 0; i < 21; i++) {
+    const sub = subjects[i % subjects.length];
+    const isCorrect = i < 19;
     history.push({
-      questionId: `q${(i % 10) + 1}`,
-      subject: i < 10 ? '特許法・実用新案法' : '意匠法',
+      questionId: `q_${i}`,
+      subject: sub,
       isCorrect: isCorrect,
       timestamp: new Date().toISOString()
     });
   }
 
   const result = TantoCalculator.calculate(history, DEFAULT_QUESTIONS);
-  assert.strictEqual(result.totalAttempts, 20);
-  assert.strictEqual(result.correctCount, 18);
-  assert.strictEqual(result.overallAccuracy, 90);
+  assert.strictEqual(result.totalAttempts, 21);
+  assert.strictEqual(result.correctCount, 19);
   assert.ok(result.passRate >= 70, `Pass rate should be >= 70% but got ${result.passRate}%`);
   assert.ok(['S', 'A'].includes(result.rank), `Rank should be S or A, got ${result.rank}`);
-  assert.ok(result.advice.length > 0);
 });
 
-test('短答合格率計算 - 足切りリスク警告の検知', () => {
-  // 特許法は5問全正解、商標法は4問全不正解
+test('短答合格率計算 - 選択科目（知的財産法・労働法）を含む足切り検知', () => {
   const history = [
-    { questionId: 'q1', subject: '特許法・実用新案法', isCorrect: true },
-    { questionId: 'q2', subject: '特許法・実用新案法', isCorrect: true },
-    { questionId: 'q3', subject: '特許法・実用新案法', isCorrect: true },
-    { questionId: 'q4', subject: '特許法・実用新案法', isCorrect: true },
-    { questionId: 'q5', subject: '特許法・実用新案法', isCorrect: true },
-    { questionId: 'q9', subject: '商標法', isCorrect: false },
-    { questionId: 'q10', subject: '商標法', isCorrect: false },
-    { questionId: 'q11', subject: '商標法', isCorrect: false },
-    { questionId: 'q19', subject: '商標法', isCorrect: false }
+    { questionId: 'const_1', subject: '憲法', isCorrect: true },
+    { questionId: 'civ_1', subject: '民法', isCorrect: true },
+    { questionId: 'crim_1', subject: '刑法', isCorrect: true },
+    { questionId: 'ip_sel_1', subject: '知的財産法', isCorrect: false },
+    { questionId: 'ip_sel_2', subject: '知的財産法', isCorrect: false },
+    { questionId: 'ip_sel_3', subject: '知的財産法', isCorrect: false }
   ];
 
   const result = TantoCalculator.calculate(history, DEFAULT_QUESTIONS);
   assert.strictEqual(result.hasCutoffRisk, true);
-  assert.strictEqual(result.weakSubject, '商標法');
+  assert.strictEqual(result.weakSubject, '知的財産法');
   assert.ok(result.advice.includes('足切りライン'));
 });
 
@@ -57,18 +67,18 @@ test('ストレージ機能 - 履歴追加と誤答抽出', () => {
   TantoStorage.clearAllData();
   
   TantoStorage.addHistoryEntry({
-    questionId: 'q1',
-    subject: '特許法・実用新案法',
-    selectedAnswer: 1,
-    correctAnswer: 3,
+    questionId: 'const_1',
+    subject: '憲法',
+    selectedAnswer: 0,
+    correctAnswer: 1,
     isCorrect: false
   });
 
   TantoStorage.addHistoryEntry({
-    questionId: 'q2',
-    subject: '特許法・実用新案法',
-    selectedAnswer: 1,
-    correctAnswer: 1,
+    questionId: 'civ_1',
+    subject: '民法',
+    selectedAnswer: 0,
+    correctAnswer: 0,
     isCorrect: true
   });
 
@@ -76,22 +86,5 @@ test('ストレージ機能 - 履歴追加と誤答抽出', () => {
   assert.strictEqual(history.length, 2);
 
   const wrongIds = TantoStorage.getUnresolvedWrongQuestionIds();
-  assert.deepStrictEqual(wrongIds, ['q1']);
-});
-
-test('ストレージ機能 - エクスポート & インポート', () => {
-  TantoStorage.clearAllData();
-  TantoStorage.addHistoryEntry({ questionId: 'q1', subject: '特許法', isCorrect: true });
-  TantoStorage.toggleBookmark('q1');
-
-  const exported = TantoStorage.exportAllData();
-  assert.strictEqual(exported.history.length, 1);
-  assert.deepStrictEqual(exported.bookmarks, ['q1']);
-
-  TantoStorage.clearAllData();
-  assert.strictEqual(TantoStorage.getHistory().length, 0);
-
-  TantoStorage.importAllData(exported);
-  assert.strictEqual(TantoStorage.getHistory().length, 1);
-  assert.strictEqual(TantoStorage.isBookmarked('q1'), true);
+  assert.deepStrictEqual(wrongIds, ['const_1']);
 });

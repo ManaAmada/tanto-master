@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tanto-master-v2';
+const CACHE_NAME = 'tanto-master-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
