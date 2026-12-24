@@ -321,14 +321,59 @@ document.addEventListener("DOMContentLoaded", () => {
     const expBox = document.getElementById("quiz-explanation-box");
     const expTitle = document.getElementById("exp-result-title");
     const expRef = document.getElementById("exp-reference");
+    const expOptionsList = document.getElementById("exp-options-list");
+    const expCaseCard = document.getElementById("exp-case-card");
+    const expCaseName = document.getElementById("exp-case-name");
+    const expCaseBody = document.getElementById("exp-case-body");
+    const expArgCard = document.getElementById("exp-arg-card");
+    const expArgTitle = document.getElementById("exp-arg-title");
+    const expArgBody = document.getElementById("exp-arg-body");
     const expBody = document.getElementById("exp-text");
 
-    expTitle.innerHTML = isCorrect 
-      ? "🎉 <span style='color:var(--success)'>正解！</span>" 
-      : "❌ <span style='color:var(--danger)'>不正解...</span>";
+    expTitle.innerHTML = isCorrect
+      ? "🎉 <span style='color:var(--success)'>正解！</span>"
+      : `❌ <span style='color:var(--danger)'>不正解...（正解は 肢${q.correctAnswer + 1}）</span>`;
     
-    expRef.textContent = q.reference ? `【根拠条文・判例】${q.reference}` : "";
-    expBody.textContent = q.explanation || "解説はありません。";
+    expRef.textContent = q.reference ? `【根拠条文・判例】 ${q.reference}` : "";
+
+    // 1. 各肢の個別解説
+    expOptionsList.innerHTML = "";
+    if (q.optionExplanations && Array.isArray(q.optionExplanations)) {
+      q.optionExplanations.forEach((text, i) => {
+        const item = document.createElement("div");
+        item.className = "opt-exp-item";
+        if (i === q.correctAnswer) item.classList.add("correct-choice");
+        if (i === state.currentSelectedOption && !isCorrect) item.classList.add("user-wrong-choice");
+
+        item.innerHTML = `<strong>肢 ${i + 1}:</strong> ${text}`;
+        expOptionsList.appendChild(item);
+      });
+      expOptionsList.style.display = "flex";
+      expBody.style.display = "none";
+    } else {
+      expOptionsList.style.display = "none";
+      expBody.style.display = "block";
+      expBody.textContent = q.explanation || "解説はありません。";
+    }
+
+    // 2. 関連重要判例カード
+    if (q.cases && q.cases.summary) {
+      expCaseName.textContent = q.cases.name ? `（${q.cases.name}）` : "";
+      expCaseBody.textContent = q.cases.summary;
+      expCaseCard.style.display = "block";
+    } else {
+      expCaseCard.style.display = "none";
+    }
+
+    // 3. 論文重要論証カード
+    if (q.arguments && q.arguments.body) {
+      expArgTitle.textContent = q.arguments.title || "【論文直結！重要論証パターン】";
+      expArgBody.textContent = q.arguments.body;
+      expArgCard.style.display = "block";
+    } else {
+      expArgCard.style.display = "none";
+    }
+
     expBox.style.display = "block";
 
     // ボタン切り替え
@@ -486,17 +531,45 @@ document.addEventListener("DOMContentLoaded", () => {
     wrongQuestions.forEach(q => {
       const card = document.createElement("div");
       card.className = "card";
-      card.style.padding = "14px";
-      card.style.marginBottom = "10px";
+      card.style.padding = "16px";
+      card.style.marginBottom = "14px";
+
+      let optionsDetail = "";
+      if (q.optionExplanations && Array.isArray(q.optionExplanations)) {
+        optionsDetail = `<div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">` +
+          q.optionExplanations.map((exp, idx) =>
+            `<div style="font-size:0.82rem; padding:6px 10px; border-radius:4px; background:${idx === q.correctAnswer ? 'rgba(16,185,129,0.1)' : 'var(--bg-card)'}; border-left:3px solid ${idx === q.correctAnswer ? 'var(--success)' : 'var(--border-color)'};">
+              <strong>肢${idx + 1}:</strong> ${exp}
+            </div>`
+          ).join('') + `</div>`;
+      } else {
+        optionsDetail = `<div style="font-size:0.82rem; color:var(--text-muted); margin-top:6px;">${q.explanation || ''}</div>`;
+      }
+
+      let caseDetail = "";
+      if (q.cases && q.cases.summary) {
+        caseDetail = `<div style="margin-top:8px; font-size:0.8rem; background:#f8fafc; padding:8px; border-radius:6px; border-left:3px solid #6366f1;">
+          <strong>📖 【判例】${q.cases.name || ''}:</strong> ${q.cases.summary}
+        </div>`;
+      }
+
+      let argDetail = "";
+      if (q.arguments && q.arguments.body) {
+        argDetail = `<div style="margin-top:8px; font-size:0.8rem; background:#fffbeb; padding:8px; border-radius:6px; border-left:3px solid var(--accent); color:#78350f;">
+          <strong>✍️ ${q.arguments.title || '【重要論証】'}:</strong> ${q.arguments.body}
+        </div>`;
+      }
+
       card.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
           <span class="subject-badge">${q.subject}</span>
-          <span style="font-size:0.8rem; color:var(--primary); font-weight:600;">${q.reference || ''}</span>
+          <span style="font-size:0.8rem; color:var(--primary); font-weight:700;">${q.reference || ''}</span>
         </div>
-        <div style="font-weight:600; font-size:0.9rem; margin-bottom:8px;">${q.question}</div>
-        <div style="font-size:0.82rem; color:var(--text-muted); background:var(--bg-main); padding:8px; border-radius:6px;">
-          <strong>正解: 肢${q.correctAnswer + 1}</strong> - ${q.explanation}
-        </div>
+        <div style="font-weight:700; font-size:0.95rem; margin-bottom:8px;">${q.question}</div>
+        <div style="font-size:0.88rem; font-weight:700; color:var(--success); margin-bottom:4px;">正解: 肢 ${q.correctAnswer + 1}</div>
+        ${optionsDetail}
+        ${caseDetail}
+        ${argDetail}
       `;
       wrongListContainer.appendChild(card);
     });

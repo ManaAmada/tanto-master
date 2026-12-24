@@ -208,11 +208,29 @@
             <!-- 選択肢がJSで挿入されます -->
           </div>
 
-          <!-- 解説ボックス -->
+          <!-- 解説ボックス（肢別詳細・関連判例・論文論証） -->
           <div class="explanation-box" id="quiz-explanation-box">
             <div class="explanation-title" id="exp-result-title"></div>
             <div class="explanation-reference" id="exp-reference"></div>
-            <div class="explanation-body" id="exp-text"></div>
+            
+            <!-- 肢ごとの詳細解説 -->
+            <div style="font-weight:700; font-size:0.95rem; margin-bottom:8px;">📝 各肢の検討・詳細解説:</div>
+            <div class="options-explanation-list" id="exp-options-list"></div>
+
+            <!-- 関連判例カード -->
+            <div class="case-card" id="exp-case-card" style="display:none;">
+              <div class="case-card-title">📖 【重要関連判例・判旨】 <span id="exp-case-name"></span></div>
+              <div class="case-card-body" id="exp-case-body"></div>
+            </div>
+
+            <!-- 論文論証カード -->
+            <div class="argument-card" id="exp-arg-card" style="display:none;">
+              <div class="argument-card-title">✍️ <span id="exp-arg-title">【論文直結！重要論証パターン】</span></div>
+              <div class="argument-card-body" id="exp-arg-body"></div>
+            </div>
+
+            <!-- 予備解説テキスト（カスタム問題等用） -->
+            <div class="explanation-body" id="exp-text" style="display:none;"></div>
           </div>
 
           <div class="quiz-action-bar">
